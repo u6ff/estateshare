@@ -1,6 +1,7 @@
 // Screen 1 — Estates list (Member A).
 // Lab 02: FlatList with keyExtractor, useMemo, Context via useEstates(), router.push with a route param.
 // Lab 03: built from UI primitives (Card, AppButton) and theme tokens.
+// Phase 2: shows a friendly banner if the phone could not load or save the data.
 import { useMemo } from 'react';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,7 +14,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { formatDate, formatEGP, initials } from '@/utils/format';
 
 export default function EstatesScreen() {
-  const { estates, heirs, entries, tasks } = useEstates();
+  const { estates, heirs, entries, tasks, storageError, dismissStorageError } = useEstates();
 
   // Build each card's figures once, and again only when the data changes.
   const rows = useMemo(
@@ -42,6 +43,20 @@ export default function EstatesScreen() {
             <Text style={styles.subtitle}>
               One shared place for heirs, assets, documents and progress.
             </Text>
+
+            {storageError && (
+              <View style={styles.errorBanner} accessibilityRole="alert">
+                <Text style={styles.errorText}>{storageError}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss this message"
+                  onPress={dismissStorageError}
+                  hitSlop={8}
+                >
+                  <Text style={styles.errorDismiss}>Dismiss</Text>
+                </Pressable>
+              </View>
+            )}
 
             <View style={styles.hero}>
               <Text style={styles.heroLabel}>Combined net value</Text>
@@ -102,6 +117,18 @@ const styles = StyleSheet.create({
   brand: { fontSize: 13, fontWeight: '800', color: colors.primary, letterSpacing: 1.2, textTransform: 'uppercase' },
   title: { fontSize: 32, fontWeight: '800', color: colors.text, marginTop: -8 },
   subtitle: { fontSize: 15, color: colors.muted, marginTop: -8, lineHeight: 21 },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.dangerSoft,
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+  errorText: { flex: 1, color: colors.danger, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  errorDismiss: { color: colors.danger, fontSize: 14, fontWeight: '800' },
   hero: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,
