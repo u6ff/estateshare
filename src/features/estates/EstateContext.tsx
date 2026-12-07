@@ -11,7 +11,7 @@ import {
   SAMPLE_HEIRS,
   SAMPLE_TASKS,
 } from '@/data/sampleData';
-import type { Entry, Estate, EstateDocument, Heir, Task } from '@/data/types';
+import type { Entry, EntryKind, Estate, EstateDocument, Heir, Task, TaskStatus } from '@/data/types';
 import { colors } from '@/theme/tokens';
 import { loadEstateData, saveEstateData } from './storage';
 
@@ -23,6 +23,16 @@ type EstateValue = {
   tasks: Task[];
   addEstate: (deceasedName: string, deathDate: string) => string;
   addHeir: (estateId: string, name: string, relationship: string) => void;
+  addEntry: (
+    estateId: string,
+    kind: EntryKind,
+    name: string,
+    value: number,
+    category: string,
+    location: string,
+  ) => void;
+  addTask: (estateId: string, title: string, deadline: string) => void;
+  setTaskStatus: (taskId: string, status: TaskStatus) => void;
   storageError: string | null;
   dismissStorageError: () => void;
 };
@@ -37,7 +47,7 @@ export function EstateProvider({ children }: { children: ReactNode }) {
   // Sample data is only used on the very first launch, before anything has been saved.
   const [estates, setEstates] = useState<Estate[]>(SAMPLE_ESTATES);
   const [heirs, setHeirs] = useState<Heir[]>(SAMPLE_HEIRS);
-  // Member B adds the functions that change entries, documents and tasks.
+  // Member B: addEntry, addTask and setTaskStatus (below) change entries and tasks.
   const [entries, setEntries] = useState<Entry[]>(SAMPLE_ENTRIES);
   const [documents, setDocuments] = useState<EstateDocument[]>(SAMPLE_DOCUMENTS);
   const [tasks, setTasks] = useState<Task[]>(SAMPLE_TASKS);
@@ -89,6 +99,31 @@ export function EstateProvider({ children }: { children: ReactNode }) {
     setHeirs((current) => [...current, { id: newId('h'), estateId, name, relationship }]);
   }
 
+  // FR3: record one asset or debt. value is in EGP.
+  function addEntry(
+    estateId: string,
+    kind: EntryKind,
+    name: string,
+    value: number,
+    category: string,
+    location: string,
+  ) {
+    setEntries((current) => [
+      ...current,
+      { id: newId(kind === 'asset' ? 'a' : 'd'), estateId, kind, name, value, category, location },
+    ]);
+  }
+
+  // FR6: a new task always starts as 'pending'. deadline is YYYY-MM-DD.
+  function addTask(estateId: string, title: string, deadline: string) {
+    setTasks((current) => [...current, { id: newId('t'), estateId, title, deadline, status: 'pending' }]);
+  }
+
+  // FR6: map() returns a new array with a copy of the matching task, so React sees the change.
+  function setTaskStatus(taskId: string, status: TaskStatus) {
+    setTasks((current) => current.map((task) => (task.id === taskId ? { ...task, status } : task)));
+  }
+
   if (!loaded) {
     return (
       <View style={styles.loading} accessibilityLabel="Loading your estates">
@@ -107,6 +142,9 @@ export function EstateProvider({ children }: { children: ReactNode }) {
         tasks,
         addEstate,
         addHeir,
+        addEntry,
+        addTask,
+        setTaskStatus,
         storageError,
         dismissStorageError: () => setStorageError(null),
       }}
