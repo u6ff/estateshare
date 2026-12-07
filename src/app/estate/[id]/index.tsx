@@ -116,6 +116,22 @@ export default function EstateDetailsScreen() {
           />
         </View>
       </View>
+      <View style={styles.actionsRow}>
+        <View style={styles.flex1}>
+          <AppButton
+            label="Assets and debts"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/estate/[id]/assets', params: { id } })}
+          />
+        </View>
+        <View style={styles.flex1}>
+          <AppButton
+            label="Tasks"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/estate/[id]/tasks', params: { id } })}
+          />
+        </View>
+      </View>
 
       {/* Heirs */}
       <SectionTitle title="Heirs" right={`${estateHeirs.length} registered`} />
