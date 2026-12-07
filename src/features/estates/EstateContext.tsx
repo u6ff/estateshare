@@ -33,6 +33,7 @@ type EstateValue = {
   ) => void;
   addTask: (estateId: string, title: string, deadline: string) => void;
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
+  attachDocumentPhoto: (documentId: string, photoPath: string) => void;
   storageError: string | null;
   dismissStorageError: () => void;
 };
@@ -124,6 +125,18 @@ export function EstateProvider({ children }: { children: ReactNode }) {
     setTasks((current) => current.map((task) => (task.id === taskId ? { ...task, status } : task)));
   }
 
+  // Phase 2 (FR4): remember where a document's photo is stored in the cloud.
+  // A missing document becomes "submitted" once its photo is uploaded; verified stays verified.
+  function attachDocumentPhoto(documentId: string, photoPath: string) {
+    setDocuments((current) =>
+      current.map((doc) =>
+        doc.id === documentId
+          ? { ...doc, photoPath, status: doc.status === 'missing' ? 'submitted' : doc.status }
+          : doc,
+      ),
+    );
+  }
+
   if (!loaded) {
     return (
       <View style={styles.loading} accessibilityLabel="Loading your estates">
@@ -145,6 +158,7 @@ export function EstateProvider({ children }: { children: ReactNode }) {
         addEntry,
         addTask,
         setTaskStatus,
+        attachDocumentPhoto,
         storageError,
         dismissStorageError: () => setStorageError(null),
       }}

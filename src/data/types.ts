@@ -34,6 +34,8 @@ export type EstateDocument = {
   estateId: string;
   title: string;
   status: DocumentStatus;
+  // Phase 2: path of the document's photo in the private Supabase Storage bucket "documents".
+  photoPath?: string;
 };
 
 export type TaskStatus = 'pending' | 'in_progress' | 'done';
