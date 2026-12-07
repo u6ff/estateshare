@@ -12,7 +12,7 @@ import { SectionTitle } from '@/components/ui/SectionTitle';
 import { StatTile } from '@/components/ui/StatTile';
 import { useEstates } from '@/features/estates/EstateContext';
 import { netEstate, totalAssets, totalDebts } from '@/features/estates/selectors';
-import { DOCUMENT_STATUS } from '@/features/estates/statusLabels';
+import { DocumentRow } from '@/features/documents/DocumentRow';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { formatDate, formatEGP, initials } from '@/utils/format';
 
@@ -184,22 +184,13 @@ export default function EstateDetailsScreen() {
         {estateDocs.length === 0 ? (
           <Text style={styles.emptyLine}>No documents recorded yet.</Text>
         ) : (
-          estateDocs.map((doc, index) => {
-            const status = DOCUMENT_STATUS[doc.status];
-            return (
-              <View key={doc.id} style={[styles.listRow, index > 0 && styles.divider]}>
-                <View style={styles.docIcon}>
-                  <Text>📄</Text>
-                </View>
-                <Text style={styles.rowTitle}>{doc.title}</Text>
-                <Badge label={status.label} tone={status.tone} />
-              </View>
-            );
-          })
+          estateDocs.map((doc, index) => (
+            <DocumentRow key={doc.id} doc={doc} first={index === 0} />
+          ))
         )}
       </Card>
       <Text style={styles.note}>
-        Capturing documents with the camera is planned for a later phase.
+        Document photos are kept in private cloud storage and open through a link that expires after an hour.
       </Text>
     </ScrollView>
   );
@@ -243,14 +234,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   smallAvatarText: { fontSize: 13, fontWeight: '800', color: colors.primary },
-  docIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   rowTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
   emptyLine: { color: colors.muted, paddingVertical: spacing.md, textAlign: 'center' },
   form: { marginTop: spacing.md, gap: spacing.lg },
