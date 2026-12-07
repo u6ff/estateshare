@@ -23,6 +23,12 @@ export default function RootLayout() {
         <Stack.Screen name="estate/[id]/index" options={{ title: 'Estate' }} />
         <Stack.Screen name="estate/[id]/shares" options={{ title: 'Proposed shares' }} />
         <Stack.Screen name="estate/[id]/report" options={{ title: 'Estate report' }} />
+        <Stack.Screen name="estate/[id]/assets" options={{ title: 'Assets and debts' }} />
+        <Stack.Screen
+          name="estate/[id]/add-entry"
+          options={{ title: 'Add asset or debt', presentation: 'modal' }}
+        />
+        <Stack.Screen name="estate/[id]/tasks" options={{ title: 'Tasks' }} />
       </Stack>
     </EstateProvider>
   );
