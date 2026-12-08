@@ -1,4 +1,5 @@
-// Screen 3 — Estate details (Member A). FR2, FR4, FR5 (summary).
+// Screen 3 — Estate details (Member A). FR1, FR2, FR4, FR5 (summary).
+// Phase 2: remove heirs, add documents and delete the estate, each with a confirmation step.
 // Lab 02: typed route param with useLocalSearchParams, useMemo, controlled form + useRef focus,
 // Context via useEstates(). Lab 03: Card, Badge, StatTile, SectionTitle primitives.
 import { useMemo, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { ConfirmAction } from '@/components/ui/ConfirmAction';
 import { SectionTitle } from '@/components/ui/SectionTitle';
 import { StatTile } from '@/components/ui/StatTile';
 import { useEstates } from '@/features/estates/EstateContext';
@@ -18,7 +20,7 @@ import { formatDate, formatEGP, initials } from '@/utils/format';
 
 export default function EstateDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { estates, heirs, entries, documents, addHeir } = useEstates();
+  const { estates, heirs, entries, documents, addHeir, removeHeir, addDocument, deleteEstate } = useEstates();
 
   const [heirName, setHeirName] = useState('');
   const [relationship, setRelationship] = useState('');
@@ -26,6 +28,9 @@ export default function EstateDetailsScreen() {
   const [relError, setRelError] = useState('');
   const nameRef = useRef<TextInputInstance>(null);
   const relRef = useRef<TextInputInstance>(null);
+  const [docTitle, setDocTitle] = useState('');
+  const [docError, setDocError] = useState('');
+  const docRef = useRef<TextInputInstance>(null);
 
   const estate = estates.find((e) => e.id === id);
   const estateHeirs = useMemo(() => heirs.filter((h) => h.estateId === id), [heirs, id]);
@@ -61,15 +66,45 @@ export default function EstateDetailsScreen() {
       nameRef.current?.focus();
       return;
     }
+    const name = heirName.trim();
+    if (estateHeirs.some((heir) => heir.name.trim().toLowerCase() === name.toLowerCase())) {
+      setNameError(`${name} is already registered as an heir of this estate.`);
+      nameRef.current?.focus();
+      return;
+    }
     if (!relationship.trim()) {
       setRelError('Enter the relationship, e.g. Son, Wife, Brother.');
       relRef.current?.focus();
       return;
     }
-    addHeir(id, heirName.trim(), relationship.trim());
+    addHeir(id, name, relationship.trim());
     setHeirName('');
     setRelationship('');
     nameRef.current?.focus();
+  }
+
+  // FR4: add a document to the vault. It starts as missing.
+  function saveDocument() {
+    setDocError('');
+    const title = docTitle.trim();
+    if (!title) {
+      setDocError("Enter the document's name, e.g. Bank statement.");
+      docRef.current?.focus();
+      return;
+    }
+    if (estateDocs.some((doc) => doc.title.trim().toLowerCase() === title.toLowerCase())) {
+      setDocError('This document is already in the vault.');
+      docRef.current?.focus();
+      return;
+    }
+    addDocument(id, title);
+    setDocTitle('');
+  }
+
+  function confirmDeleteEstate() {
+    // Leave the page first, then delete, so this screen never shows "Estate not found".
+    router.replace('/');
+    deleteEstate(id);
   }
 
   const verifiedCount = estateDocs.filter((d) => d.status === 'verified').length;
@@ -146,6 +181,14 @@ export default function EstateDetailsScreen() {
               </View>
               <Text style={styles.rowTitle}>{heir.name}</Text>
               <Badge label={heir.relationship} tone="info" />
+              <ConfirmAction
+                compact
+                label="Remove"
+                accessibilityLabel={`Remove ${heir.name}`}
+                confirmLabel="Remove"
+                message={`Remove ${heir.name} from the heirs? Their share will be split between the others.`}
+                onConfirm={() => removeHeir(heir.id)}
+              />
             </View>
           ))
         )}
@@ -192,6 +235,31 @@ export default function EstateDetailsScreen() {
       <Text style={styles.note}>
         Document photos are kept in private cloud storage and open through a link that expires after an hour.
       </Text>
+
+      <Card style={styles.form}>
+        <Text style={styles.formTitle}>Add a document</Text>
+        <AppInput
+          ref={docRef}
+          label="Document name"
+          placeholder="e.g. Bank statement"
+          value={docTitle}
+          onChangeText={setDocTitle}
+          error={docError}
+          hint="It starts as Missing. Change its status or add a photo above."
+          returnKeyType="done"
+          onSubmitEditing={saveDocument}
+        />
+        <AppButton label="Add document" icon="＋" variant="secondary" onPress={saveDocument} />
+      </Card>
+
+      {/* Delete the whole estate */}
+      <SectionTitle title="Delete this estate" />
+      <ConfirmAction
+        label="Delete estate"
+        message={`Delete the estate of ${estate.deceasedName}? Its heirs, assets, debts, documents and tasks will be deleted too. This can't be undone.`}
+        confirmLabel="Delete estate"
+        onConfirm={confirmDeleteEstate}
+      />
     </ScrollView>
   );
 }
@@ -223,7 +291,8 @@ const styles = StyleSheet.create({
   netValue: { fontSize: 26, fontWeight: '800', color: colors.primary },
   actionsRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
   listCard: { paddingVertical: spacing.sm },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
+  // flexWrap lets a Remove confirmation box drop onto its own line under the heir.
+  listRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   smallAvatar: {
     width: 36,
