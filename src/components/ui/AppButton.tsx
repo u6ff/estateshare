@@ -3,7 +3,8 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, radius, spacing } from '@/theme/tokens';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+// danger: a red button for actions that delete something (used with ConfirmAction).
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 type Props = {
   label: string;
@@ -28,7 +29,12 @@ export function AppButton({ label, onPress, variant = 'primary', disabled, icon 
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, variant === 'primary' ? styles.labelLight : styles.labelDark]}>
+      <Text
+        style={[
+          styles.label,
+          variant === 'primary' || variant === 'danger' ? styles.labelLight : styles.labelDark,
+        ]}
+      >
         {icon ? `${icon}  ` : ''}
         {label}
       </Text>
@@ -47,6 +53,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.primarySoft },
   ghost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  danger: { backgroundColor: colors.danger },
   pressed: { opacity: 0.8, transform: [{ scale: 0.99 }] },
   disabled: { opacity: 0.4 },
   label: { fontSize: 16, fontWeight: '700' },
