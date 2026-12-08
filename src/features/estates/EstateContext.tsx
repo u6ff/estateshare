@@ -11,7 +11,16 @@ import {
   SAMPLE_HEIRS,
   SAMPLE_TASKS,
 } from '@/data/sampleData';
-import type { Entry, EntryKind, Estate, EstateDocument, Heir, Task, TaskStatus } from '@/data/types';
+import type {
+  DocumentStatus,
+  Entry,
+  EntryKind,
+  Estate,
+  EstateDocument,
+  Heir,
+  Task,
+  TaskStatus,
+} from '@/data/types';
 import { colors } from '@/theme/tokens';
 import { loadEstateData, saveEstateData } from './storage';
 
@@ -23,6 +32,11 @@ type EstateValue = {
   tasks: Task[];
   addEstate: (deceasedName: string, deathDate: string) => string;
   addHeir: (estateId: string, name: string, relationship: string) => void;
+  deleteEstate: (estateId: string) => void;
+  removeHeir: (heirId: string) => void;
+  addDocument: (estateId: string, title: string) => void;
+  setDocumentStatus: (documentId: string, status: DocumentStatus) => void;
+  deleteDocument: (documentId: string) => void;
   addEntry: (
     estateId: string,
     kind: EntryKind,
@@ -41,8 +55,9 @@ type EstateValue = {
 
 const EstateContext = createContext<EstateValue | null>(null);
 
+// Time + a few random letters, so two things added in the same millisecond never share an id.
 function newId(prefix: string): string {
-  return `${prefix}${Date.now().toString(36)}`;
+  return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export function EstateProvider({ children }: { children: ReactNode }) {
@@ -99,6 +114,34 @@ export function EstateProvider({ children }: { children: ReactNode }) {
 
   function addHeir(estateId: string, name: string, relationship: string) {
     setHeirs((current) => [...current, { id: newId('h'), estateId, name, relationship }]);
+  }
+
+  // Deleting an estate also removes everything that belongs to it (estateId is the link in the ERD),
+  // so no heir, entry, document or task is left pointing at an estate that no longer exists.
+  function deleteEstate(estateId: string) {
+    setEstates((current) => current.filter((estate) => estate.id !== estateId));
+    setHeirs((current) => current.filter((heir) => heir.estateId !== estateId));
+    setEntries((current) => current.filter((entry) => entry.estateId !== estateId));
+    setDocuments((current) => current.filter((doc) => doc.estateId !== estateId));
+    setTasks((current) => current.filter((task) => task.estateId !== estateId));
+  }
+
+  function removeHeir(heirId: string) {
+    setHeirs((current) => current.filter((heir) => heir.id !== heirId));
+  }
+
+  // FR4: a new document starts as missing until its photo is uploaded or its status is changed.
+  function addDocument(estateId: string, title: string) {
+    setDocuments((current) => [...current, { id: newId('doc'), estateId, title, status: 'missing' }]);
+  }
+
+  // FR4: the family marks a document missing, submitted or verified.
+  function setDocumentStatus(documentId: string, status: DocumentStatus) {
+    setDocuments((current) => current.map((doc) => (doc.id === documentId ? { ...doc, status } : doc)));
+  }
+
+  function deleteDocument(documentId: string) {
+    setDocuments((current) => current.filter((doc) => doc.id !== documentId));
   }
 
   // FR3: record one asset or debt. value is in EGP.
@@ -167,6 +210,11 @@ export function EstateProvider({ children }: { children: ReactNode }) {
         tasks,
         addEstate,
         addHeir,
+        deleteEstate,
+        removeHeir,
+        addDocument,
+        setDocumentStatus,
+        deleteDocument,
         addEntry,
         addTask,
         setTaskStatus,
