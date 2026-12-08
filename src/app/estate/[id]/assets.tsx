@@ -1,9 +1,10 @@
 // Screen 6 — Asset and debt list (Member B, Mazen). FR3.
 // Lab 02: typed route param with useLocalSearchParams, Context via useEstates(), useMemo so the
 // lists are only rebuilt when entries change. Lab 03: Card, StatTile, SectionTitle, AppButton.
+// Phase 2, task 04: a small thumbnail next to entries that have a photo.
 import { useMemo } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { Card } from '@/components/ui/Card';
 import { SectionTitle } from '@/components/ui/SectionTitle';
@@ -11,7 +12,7 @@ import { StatTile } from '@/components/ui/StatTile';
 import type { Entry } from '@/data/types';
 import { useEstates } from '@/features/estates/EstateContext';
 import { netEstate, totalAssets, totalDebts } from '@/features/estates/selectors';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, radius, spacing } from '@/theme/tokens';
 import { formatEGP } from '@/utils/format';
 
 export default function AssetsScreen() {
@@ -106,6 +107,13 @@ function EntryList({ items, emptyText }: { items: Entry[]; emptyText: string }) 
     <View style={styles.list}>
       {items.map((entry) => (
         <Card key={entry.id} style={styles.row}>
+          {entry.photoUri ? (
+            <Image
+              source={{ uri: entry.photoUri }}
+              style={styles.thumb}
+              accessibilityLabel={`Photo of ${entry.name}`}
+            />
+          ) : null}
           <View style={styles.rowText}>
             <Text style={styles.rowTitle}>{entry.name}</Text>
             <Text style={styles.muted}>
@@ -141,6 +149,7 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowText: { flex: 1, gap: 2 },
+  thumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted },
   rowTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   value: { fontSize: 15, fontWeight: '800' },
   asset: { color: colors.success },
