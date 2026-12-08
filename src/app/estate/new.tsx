@@ -9,8 +9,8 @@ import { AppInput } from '@/components/ui/AppInput';
 import { Card } from '@/components/ui/Card';
 import { useEstates } from '@/features/estates/EstateContext';
 import { colors, spacing } from '@/theme/tokens';
+import { isRealDate, todayISO } from '@/utils/dates';
 
-const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export default function CreateEstateScreen() {
   const { addEstate } = useEstates();
@@ -30,12 +30,12 @@ export default function CreateEstateScreen() {
       nameRef.current?.focus();
       return;
     }
-    if (!DATE_PATTERN.test(deathDate.trim())) {
-      setDateError('Use the format YYYY-MM-DD, for example 2025-03-14.');
+    if (!isRealDate(deathDate.trim())) {
+      setDateError('Enter a real date as YYYY-MM-DD, for example 2025-03-14.');
       dateRef.current?.focus();
       return;
     }
-    if (deathDate.trim() > new Date().toISOString().slice(0, 10)) {
+    if (deathDate.trim() > todayISO()) {
       setDateError('The date of death cannot be in the future.');
       dateRef.current?.focus();
       return;
@@ -94,7 +94,12 @@ export default function CreateEstateScreen() {
 
         <View style={styles.actions}>
           <AppButton label="Create estate" onPress={save} />
-          <AppButton label="Cancel" variant="ghost" onPress={() => router.back()} />
+          <AppButton
+            label="Cancel"
+            variant="ghost"
+            // If this page was opened directly there is no screen to go back to, so go home.
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

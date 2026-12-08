@@ -61,7 +61,11 @@ export default function SharesScreen() {
           <Text style={styles.emptyIcon}>👥</Text>
           <Text style={styles.emptyTitle}>No heirs registered</Text>
           <Text style={styles.muted}>Add heirs on the estate page to see their shares.</Text>
-          <AppButton label="Go to estate" variant="secondary" onPress={() => router.back()} />
+          <AppButton
+            label="Go to estate"
+            variant="secondary"
+            onPress={() => router.replace({ pathname: '/estate/[id]', params: { id } })}
+          />
         </Card>
       ) : (
         <View style={styles.list}>
