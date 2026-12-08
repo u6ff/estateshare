@@ -1,6 +1,7 @@
 // Screen 7 — Add asset or debt (Member B, Mazen). FR3. Matches part 1 of the activity diagram.
 // Lab 02: controlled inputs with useState, validation, useRef + focus() on the invalid field,
 // router.back() after saving. Lab 03: AppInput / AppButton / Card primitives.
+// Phase 2, task 04 (Lab 07): an optional camera photo (EntryPhotoPicker) and haptic feedback.
 import { useRef, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
@@ -8,8 +9,10 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { Card } from '@/components/ui/Card';
 import type { EntryKind } from '@/data/types';
+import { EntryPhotoPicker } from '@/features/entries/EntryPhotoPicker';
+import { errorFeedback, successFeedback } from '@/features/entries/feedback';
 import { useEstates } from '@/features/estates/EstateContext';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 export default function AddEntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,6 +24,7 @@ export default function AddEntryScreen() {
   const [value, setValue] = useState('');
   const [category, setCategory] = useState('');
   const [location, setLocation] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | undefined>(undefined);
 
   const [nameError, setNameError] = useState('');
   const [valueError, setValueError] = useState('');
@@ -53,25 +57,30 @@ export default function AddEntryScreen() {
     if (!name.trim()) {
       setNameError(kind === 'asset' ? 'Enter the name of the asset.' : 'Enter the name of the debt.');
       nameRef.current?.focus();
+      errorFeedback();
       return;
     }
     const amount = Number(value.trim());
     if (!value.trim() || Number.isNaN(amount) || amount <= 0) {
       setValueError('Enter a number above 0, for example 250000.');
       valueRef.current?.focus();
+      errorFeedback();
       return;
     }
     if (!location.trim()) {
       setLocationError('Enter where it is, for example a city, bank or safe.');
       locationRef.current?.focus();
+      errorFeedback();
       return;
     }
 
-    addEntry(id, kind, name.trim(), amount, category.trim() || 'Other', location.trim());
+    addEntry(id, kind, name.trim(), amount, category.trim() || 'Other', location.trim(), photoUri);
+    successFeedback();
     setName('');
     setValue('');
     setCategory('');
     setLocation('');
+    setPhotoUri(undefined);
     router.back();
   }
 
@@ -148,10 +157,7 @@ export default function AddEntryScreen() {
         </Card>
 
         {/* Optional photo (an «extend» in the use case diagram) */}
-        <View style={styles.photo}>
-          <Text style={styles.photoIcon}>📷</Text>
-          <Text style={styles.photoText}>Adding a photo comes in a later phase</Text>
-        </View>
+        <EntryPhotoPicker photoUri={photoUri} onChange={setPhotoUri} />
 
         <View style={styles.actions}>
           <AppButton label={isAsset ? 'Save asset' : 'Save debt'} onPress={save} />
@@ -176,17 +182,5 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, color: colors.muted, lineHeight: 21 },
   choice: { flexDirection: 'row', gap: spacing.md },
   form: { gap: spacing.lg },
-  photo: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.xl,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceMuted,
-  },
-  photoIcon: { fontSize: 28 },
-  photoText: { fontSize: 14, color: colors.muted },
   actions: { gap: spacing.md },
 });

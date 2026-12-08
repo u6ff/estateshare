@@ -30,6 +30,7 @@ type EstateValue = {
     value: number,
     category: string,
     location: string,
+    photoUri?: string,
   ) => void;
   addTask: (estateId: string, title: string, deadline: string) => void;
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
@@ -101,6 +102,7 @@ export function EstateProvider({ children }: { children: ReactNode }) {
   }
 
   // FR3: record one asset or debt. value is in EGP.
+  // Phase 2 (task 04): photoUri is optional, so an entry can be saved with or without a photo.
   function addEntry(
     estateId: string,
     kind: EntryKind,
@@ -108,10 +110,20 @@ export function EstateProvider({ children }: { children: ReactNode }) {
     value: number,
     category: string,
     location: string,
+    photoUri?: string,
   ) {
     setEntries((current) => [
       ...current,
-      { id: newId(kind === 'asset' ? 'a' : 'd'), estateId, kind, name, value, category, location },
+      {
+        id: newId(kind === 'asset' ? 'a' : 'd'),
+        estateId,
+        kind,
+        name,
+        value,
+        category,
+        location,
+        ...(photoUri ? { photoUri } : {}),
+      },
     ]);
   }
 
